@@ -1,0 +1,1 @@
+{"flutter":{"platforms":{"android":{"default":{"projectId":"mylms-notifier","appId":"1:334056405275:android:ee7d40bd1902137e0dfbbe","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"mylms-notifier","configurations":{"android":"1:334056405275:android:ee7d40bd1902137e0dfbbe","web":"1:334056405275:web:c02085da3a92a82b0dfbbe"}}}}}}

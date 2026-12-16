@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "334056405275",
+    "project_id": "mylms-notifier",
+    "storage_bucket": "mylms-notifier.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:334056405275:android:ee7d40bd1902137e0dfbbe",
+        "android_client_info": {
+          "package_name": "com.example.mobile_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgtyNgKAYTg_-BsH8JLfZMCP1lmUfW_pQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
