@@ -153,7 +153,7 @@ class AssignmentListScreen extends StatefulWidget {
 
 class _AssignmentListScreenState extends State<AssignmentListScreen> {
   // ถ้าทดสอบบน Android Emulator ให้เปลี่ยน localhost เป็น 10.0.2.2
-  static const String baseUrl = 'http://localhost:3000';
+  static const String baseUrl = 'https://mylms-notifier.onrender.com';
   late Future<DashboardData> _futureData;
 
   final TextEditingController _searchController = TextEditingController();
