@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import 'firebase_options.dart';
 import 'login_screen.dart';
 import 'notification_service.dart';
@@ -25,8 +27,17 @@ class MyLmsApp extends StatelessWidget {
       title: 'MyLMS Notifier',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1E3A8A),
+          surface: const Color(0xFFF8FAFC),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF1E3A8A),
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
       ),
       home: const AuthGate(),
     );
@@ -152,7 +163,6 @@ class AssignmentListScreen extends StatefulWidget {
 }
 
 class _AssignmentListScreenState extends State<AssignmentListScreen> {
-  // ถ้าทดสอบบน Android Emulator ให้เปลี่ยน localhost เป็น 10.0.2.2
   static const String baseUrl = 'https://mylms-notifier.onrender.com';
   late Future<DashboardData> _futureData;
 
@@ -166,7 +176,7 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
   void initState() {
     super.initState();
     _futureData = _fetchDashboard();
-    NotificationService.listenForeground(context); // ดักรับแจ้งเตือนขณะเปิดแอป
+    NotificationService.listenForeground(context);
   }
 
   @override
@@ -175,7 +185,6 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
     super.dispose();
   }
 
-  // 👉 ฟังก์ชันขอสิทธิ์ ลงทะเบียน FCM Token และยิงทดสอบแจ้งเตือน
   Future<void> _setupAndTestNotification() async {
     try {
       final fcmToken = await NotificationService.registerAndGetToken(
@@ -185,7 +194,9 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
       if (fcmToken == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('กรุณากดอนุญาต (Allow) การแจ้งเตือนในเบราว์เซอร์')),
+            const SnackBar(
+              content: Text('กรุณากดอนุญาต (Allow) การแจ้งเตือนในอุปกรณ์'),
+            ),
           );
         }
         return;
@@ -197,7 +208,9 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✅ เปิดการแจ้งเตือนและส่งข้อความทดสอบแล้ว!')),
+          const SnackBar(
+            content: Text('✅ เปิดการแจ้งเตือนและส่งข้อความทดสอบแล้ว!'),
+          ),
         );
       }
     } catch (e) {
@@ -282,44 +295,82 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
   }
 
   Color _urgencyColor(Assignment task) {
-    if (task.isSubmitted) return Colors.green;
+    if (task.isSubmitted) return const Color(0xFF10B981);
     final hoursLeft = task.dueDate.difference(DateTime.now()).inHours;
-    if (hoursLeft < 24) return Colors.red;
-    if (hoursLeft < 72) return Colors.orange;
-    return Colors.indigo;
+    if (hoursLeft < 24) return const Color(0xFFEF4444);
+    if (hoursLeft < 72) return const Color(0xFFF59E0B);
+    return const Color(0xFF4F46E5);
   }
 
   String _formatDate(DateTime dt) => DateFormat('dd/MM/yyyy HH:mm').format(dt);
   String _formatDateOnly(DateTime dt) => DateFormat('dd/MM/yyyy').format(dt);
 
+  Widget _buildHeaderIconButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatPill({
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.82),
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('MyLMS Notifier'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_active),
-            tooltip: 'เปิดและทดสอบแจ้งเตือน',
-            onPressed: _setupAndTestNotification,
-          ),
-          IconButton(
-            icon: const Icon(Icons.calendar_month),
-            tooltip: 'เลือกวันที่กำหนดส่ง',
-            onPressed: _pickDate,
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'รีเฟรช',
-            onPressed: () => setState(() => _futureData = _fetchDashboard()),
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'ออกจากระบบ',
-            onPressed: widget.onLogout,
-          ),
-        ],
-      ),
       body: FutureBuilder<DashboardData>(
         future: _futureData,
         builder: (context, snapshot) {
@@ -330,13 +381,34 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('เกิดข้อผิดพลาด: ${snapshot.error}', textAlign: TextAlign.center),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                    const SizedBox(height: 12),
+                    Text(
+                      'เกิดข้อผิดพลาด: ${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => setState(() => _futureData = _fetchDashboard()),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('ลองใหม่อีกครั้ง'),
+                    ),
+                  ],
+                ),
               ),
             );
           }
 
           final data = snapshot.data!;
+          final now = DateTime.now();
           final totalPending = data.tasks.where((t) => !t.isSubmitted).length;
+          final totalUrgent = data.tasks
+              .where((t) => !t.isSubmitted && t.dueDate.difference(now).inHours < 24)
+              .length;
+          final totalSubmitted = data.tasks.where((t) => t.isSubmitted).length;
 
           final courses = data.tasks.map((t) => t.courseName).toSet().toList()..sort();
           final activeCourse = courses.contains(_selectedCourse) ? _selectedCourse : null;
@@ -365,170 +437,309 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
           return RefreshIndicator(
             onRefresh: () async => setState(() => _futureData = _fetchDashboard()),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.zero,
               children: [
-                // การ์ดสรุปด้านบน
+                // 1. Gradient Header + ปุ่มควบคุม + 3 กล่องสรุปสถานะ
                 Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.indigo.shade50,
-                    borderRadius: BorderRadius.circular(16),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    MediaQuery.of(context).padding.top + 16,
+                    20,
+                    22,
                   ),
-                  child: Row(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF0F172A), Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const CircleAvatar(
-                        radius: 24,
-                        backgroundColor: Colors.indigo,
-                        child: Icon(Icons.person, color: Colors.white),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'MyLMS Notifier 👋',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.78),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  data.fullName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildHeaderIconButton(
+                            icon: Icons.notifications_active_outlined,
+                            tooltip: 'เปิดและทดสอบแจ้งเตือน',
+                            onPressed: _setupAndTestNotification,
+                          ),
+                          const SizedBox(width: 6),
+                          _buildHeaderIconButton(
+                            icon: Icons.refresh_rounded,
+                            tooltip: 'รีเฟรชข้อมูล',
+                            onPressed: () => setState(() => _futureData = _fetchDashboard()),
+                          ),
+                          const SizedBox(width: 6),
+                          _buildHeaderIconButton(
+                            icon: Icons.logout_rounded,
+                            tooltip: 'ออกจากระบบ',
+                            onPressed: widget.onLogout,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'สวัสดี, ${data.fullName}',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              totalPending == 0
-                                  ? 'เย้! ไม่มีงานค้างเลย 🎉'
-                                  : 'คุณมีงาน/Quiz ที่ยังไม่ส่งทั้งหมด $totalPending รายการ',
-                              style: TextStyle(
-                                color: totalPending == 0 ? Colors.green.shade700 : Colors.red.shade700,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          _buildStatPill(
+                            label: 'งานค้าง',
+                            value: '$totalPending',
+                            valueColor: Colors.white,
+                          ),
+                          const SizedBox(width: 10),
+                          _buildStatPill(
+                            label: 'ด่วน < 24 ชม.',
+                            value: '$totalUrgent',
+                            valueColor: totalUrgent > 0
+                                ? const Color(0xFFFCA5A5)
+                                : Colors.white,
+                          ),
+                          const SizedBox(width: 10),
+                          _buildStatPill(
+                            label: 'ส่งแล้ว',
+                            value: '$totalSubmitted',
+                            valueColor: const Color(0xFF86EFAC),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
 
-                // ช่องค้นหาชื่องาน / ชื่อวิชา
-                TextField(
-                  controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                  decoration: InputDecoration(
-                    hintText: 'ค้นหาชื่องาน, Quiz หรือชื่อวิชา...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: 'ล้างคำค้นหา',
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // แถวตัวกรอง: รายวิชา + ปุ่มกดเลือกวันที่
-                Row(
-                  children: [
-                    if (courses.isNotEmpty)
-                      Expanded(
-                        flex: 3,
-                        child: DropdownButtonFormField<String?>(
-                          value: activeCourse,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            labelText: 'รายวิชา',
-                            prefixIcon: const Icon(Icons.book_outlined),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                          ),
-                          items: [
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text('ทุกรายวิชา'),
-                            ),
-                            ...courses.map(
-                              (course) => DropdownMenuItem<String?>(
-                                value: course,
-                                child: Text(course, overflow: TextOverflow.ellipsis),
-                              ),
+                // 2. ช่องค้นหา + ตัวกรองรายวิชา/วันที่ + ปุ่มกรองสถานะ
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ช่องค้นหาแบบ Pill Shape
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
-                          onChanged: (value) => setState(() => _selectedCourse = value),
                         ),
-                      ),
-                    if (courses.isNotEmpty) const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: InkWell(
-                        onTap: _pickDate,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InputDecorator(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (val) => setState(() => _searchQuery = val),
                           decoration: InputDecoration(
-                            labelText: 'วันที่ส่ง',
-                            prefixIcon: const Icon(Icons.calendar_today, size: 18),
-                            suffixIcon: _selectedDate != null
+                            hintText: 'ค้นหาชื่องาน, Quiz หรือชื่อวิชา...',
+                            hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B)),
+                            suffixIcon: _searchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.close, size: 18),
-                                    tooltip: 'แสดงทุกวัน',
-                                    onPressed: () => setState(() => _selectedDate = null),
+                                    icon: const Icon(Icons.clear_rounded, size: 20),
+                                    tooltip: 'ล้างคำค้นหา',
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
                                   )
                                 : null,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                          ),
-                          child: Text(
-                            _selectedDate == null ? 'ทุกวัน' : _formatDateOnly(_selectedDate!),
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: _selectedDate != null ? FontWeight.bold : FontWeight.normal,
-                              color: _selectedDate != null ? Colors.indigo : Colors.grey.shade700,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                      const SizedBox(height: 10),
 
-                // แถบปุ่มกรองสถานะ
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text('ยังไม่ส่ง ($pendingCount)'),
-                      selected: _filter == TaskFilter.pending,
-                      onSelected: (_) => setState(() => _filter = TaskFilter.pending),
-                    ),
-                    ChoiceChip(
-                      label: Text('ทั้งหมด (${baseFiltered.length})'),
-                      selected: _filter == TaskFilter.all,
-                      onSelected: (_) => setState(() => _filter = TaskFilter.all),
-                    ),
-                    ChoiceChip(
-                      label: Text('ส่งแล้ว (${baseFiltered.length - pendingCount})'),
-                      selected: _filter == TaskFilter.submitted,
-                      onSelected: (_) => setState(() => _filter = TaskFilter.submitted),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
+                      // แถวตัวกรอง: รายวิชา + เลือกวันที่
+                      Row(
+                        children: [
+                          if (courses.isNotEmpty)
+                            Expanded(
+                              flex: 3,
+                              child: DropdownButtonFormField<String?>(
+                                value: activeCourse,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  labelText: 'รายวิชา',
+                                  prefixIcon: const Icon(Icons.book_outlined, size: 19),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(color: Color(0xFF1E3A8A)),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                items: [
+                                  const DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text('ทุกรายวิชา'),
+                                  ),
+                                  ...courses.map(
+                                    (course) => DropdownMenuItem<String?>(
+                                      value: course,
+                                      child: Text(course, overflow: TextOverflow.ellipsis),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (value) => setState(() => _selectedCourse = value),
+                              ),
+                            ),
+                          if (courses.isNotEmpty) const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: InkWell(
+                              onTap: _pickDate,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InputDecorator(
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  labelText: 'วันที่ส่ง',
+                                  prefixIcon: const Icon(Icons.calendar_today_rounded, size: 17),
+                                  suffixIcon: _selectedDate != null
+                                      ? IconButton(
+                                          icon: const Icon(Icons.close, size: 17),
+                                          tooltip: 'แสดงทุกวัน',
+                                          onPressed: () => setState(() => _selectedDate = null),
+                                        )
+                                      : null,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                ),
+                                child: Text(
+                                  _selectedDate == null ? 'ทุกวัน' : _formatDateOnly(_selectedDate!),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: _selectedDate != null
+                                        ? FontWeight.w700
+                                        : FontWeight.normal,
+                                    color: _selectedDate != null
+                                        ? const Color(0xFF1E3A8A)
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
 
-                // รายการงานและ Quiz
+                      // แถบปุ่มกรองสถานะ
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: Text('ยังไม่ส่ง ($pendingCount)'),
+                            selected: _filter == TaskFilter.pending,
+                            selectedColor: const Color(0xFFDBEAFE),
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: _filter == TaskFilter.pending
+                                  ? const Color(0xFF1E3A8A)
+                                  : const Color(0xFF475569),
+                            ),
+                            onSelected: (_) => setState(() => _filter = TaskFilter.pending),
+                          ),
+                          ChoiceChip(
+                            label: Text('ทั้งหมด (${baseFiltered.length})'),
+                            selected: _filter == TaskFilter.all,
+                            selectedColor: const Color(0xFFDBEAFE),
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: _filter == TaskFilter.all
+                                  ? const Color(0xFF1E3A8A)
+                                  : const Color(0xFF475569),
+                            ),
+                            onSelected: (_) => setState(() => _filter = TaskFilter.all),
+                          ),
+                          ChoiceChip(
+                            label: Text('ส่งแล้ว (${baseFiltered.length - pendingCount})'),
+                            selected: _filter == TaskFilter.submitted,
+                            selectedColor: const Color(0xFFD1FAE5),
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: _filter == TaskFilter.submitted
+                                  ? const Color(0xFF065F46)
+                                  : const Color(0xFF475569),
+                            ),
+                            onSelected: (_) => setState(() => _filter = TaskFilter.submitted),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 3. รายการงานและ Quiz
                 if (filtered.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
                     child: Column(
                       children: [
-                        const Text('ไม่พบรายการที่ตรงกับเงื่อนไข 🎉'),
+                        Icon(
+                          Icons.task_alt_rounded,
+                          size: 56,
+                          color: Colors.indigo.withValues(alpha: 0.35),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'ไม่พบรายการที่ตรงกับเงื่อนไข 🎉',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
                         if (hasActiveFilters) ...[
                           const SizedBox(height: 10),
-                          TextButton.icon(
+                          FilledButton.tonalIcon(
                             icon: const Icon(Icons.filter_alt_off),
                             label: const Text('ล้างตัวกรองทั้งหมด'),
                             onPressed: _clearAllFilters,
@@ -540,85 +751,207 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
                 else
                   ...filtered.map((task) {
                     final color = _urgencyColor(task);
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: color.withOpacity(0.35), width: 1.2),
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        title: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: BoxDecoration(
-                                color: task.isQuiz ? Colors.purple.shade100 : Colors.blue.shade100,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                task.isQuiz ? 'QUIZ' : 'งาน',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: task.isQuiz ? Colors.purple.shade800 : Colors.blue.shade800,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(task.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 4),
-                            Text(task.courseName, style: TextStyle(color: Colors.grey.shade700)),
-                            const SizedBox(height: 6),
-                            InkWell(
-                              onTap: () => setState(() => _selectedDate = task.dueDate),
-                              child: Row(
-                                children: [
-                                  Icon(Icons.access_time, size: 15, color: color),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      task.isSubmitted
-                                          ? 'ทำ/ส่งแล้ว • ${_formatDate(task.dueDate)}'
-                                          : '${_countdownText(task.dueDate)} (${_formatDate(task.dueDate)})',
-                                      style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              task.isSubmitted ? Icons.check_circle : Icons.pending_actions,
-                              color: color,
-                            ),
-                            if (task.attachments.isNotEmpty)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 4),
-                                child: Icon(Icons.attach_file, size: 16, color: Colors.grey),
-                              ),
-                          ],
-                        ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => AssignmentDetailScreen(task: task)),
+                            MaterialPageRoute(
+                              builder: (_) => AssignmentDetailScreen(task: task),
+                            ),
                           );
                         },
+                        child: IntrinsicHeight(
+                          child: Row(
+                            children: [
+                              // แถบสีบอกความเร่งด่วนด้านซ้าย
+                              Container(
+                                width: 6,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: const BorderRadius.horizontal(
+                                    left: Radius.circular(18),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // แถวบน: ประเภท + ชื่อวิชา + ป้ายนับถอยหลัง/ส่งแล้ว
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: task.isQuiz
+                                                  ? const Color(0xFFF3E8FF)
+                                                  : const Color(0xFFDBEAFE),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              task.isQuiz ? 'QUIZ' : 'งาน',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: task.isQuiz
+                                                    ? const Color(0xFF7E22CE)
+                                                    : const Color(0xFF1D4ED8),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              task.courseName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: color.withValues(alpha: 0.12),
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              task.isSubmitted
+                                                  ? 'ส่งแล้ว ✓'
+                                                  : _countdownText(task.dueDate),
+                                              style: TextStyle(
+                                                color: color,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+
+                                      // ชื่องาน
+                                      Text(
+                                        task.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: task.isSubmitted
+                                              ? const Color(0xFF94A3B8)
+                                              : const Color(0xFF0F172A),
+                                          decoration: task.isSubmitted
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+
+                                      // แถวล่าง: วันกำหนดส่ง (แตะเพื่อกรองตามวันได้) + ไฟล์แนบ
+                                      Row(
+                                        children: [
+                                          InkWell(
+                                            onTap: () =>
+                                                setState(() => _selectedDate = task.dueDate),
+                                            borderRadius: BorderRadius.circular(6),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.schedule_rounded,
+                                                  size: 15,
+                                                  color: color,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Text(
+                                                  'ส่งภายใน ${_formatDate(task.dueDate)}',
+                                                  style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    color: Color(0xFF475569),
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          if (task.attachments.isNotEmpty)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 3,
+                                              ),
+                                              margin: const EdgeInsets.only(right: 4),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF1F5F9),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.attach_file_rounded,
+                                                    size: 13,
+                                                    color: Color(0xFF64748B),
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                  Text(
+                                                    '${task.attachments.length}',
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF64748B),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          const Icon(
+                                            Icons.chevron_right_rounded,
+                                            color: Color(0xFF94A3B8),
+                                            size: 20,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     );
                   }),
+                const SizedBox(height: 24),
               ],
             ),
           );
@@ -647,50 +980,191 @@ class AssignmentDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dueText = DateFormat('dd/MM/yyyy HH:mm').format(task.dueDate);
     return Scaffold(
-      appBar: AppBar(title: Text(task.isQuiz ? 'รายละเอียด Quiz' : 'รายละเอียดงาน')),
+      appBar: AppBar(
+        title: Text(task.isQuiz ? 'รายละเอียด Quiz' : 'รายละเอียดงาน'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                Chip(
-                  label: Text(task.isQuiz ? 'QUIZ' : 'งาน'),
-                  backgroundColor: task.isQuiz ? Colors.purple.shade100 : Colors.blue.shade100,
-                ),
-                Chip(
-                  label: Text(task.isSubmitted ? 'ทำ/ส่งแล้ว' : 'ยังไม่ส่ง'),
-                  backgroundColor: task.isSubmitted ? Colors.green.shade100 : Colors.orange.shade100,
-                ),
-              ],
+            // การ์ดข้อมูลหลัก
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: task.isQuiz
+                              ? const Color(0xFFF3E8FF)
+                              : const Color(0xFFDBEAFE),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          task.isQuiz ? 'QUIZ' : 'งาน',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: task.isQuiz
+                                ? const Color(0xFF7E22CE)
+                                : const Color(0xFF1D4ED8),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: task.isSubmitted
+                              ? const Color(0xFFD1FAE5)
+                              : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          task.isSubmitted ? 'ทำ/ส่งแล้ว ✓' : 'ยังไม่ส่ง',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: task.isSubmitted
+                                ? const Color(0xFF065F46)
+                                : const Color(0xFFB45309),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    task.courseName,
+                    style: const TextStyle(
+                      color: Color(0xFF64748B),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    task.title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 16,
+                          color: Color(0xFFDC2626),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'กำหนดส่ง: $dueText',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFDC2626),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(task.courseName, style: TextStyle(color: Colors.grey.shade700)),
-            const SizedBox(height: 4),
-            Text(task.title, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text('กำหนดส่ง: $dueText', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent)),
-            const Divider(height: 24),
-            const Text('สิ่งที่ต้องทำ:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            HtmlWidget(task.descriptionHtml),
+            const SizedBox(height: 14),
+
+            // การ์ดรายละเอียด HTML
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'สิ่งที่ต้องทำ',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  HtmlWidget(task.descriptionHtml),
+                ],
+              ),
+            ),
+
+            // การ์ดไฟล์แนบจากอาจารย์
             if (task.attachments.isNotEmpty) ...[
-              const Divider(height: 28),
-              const Text('ไฟล์แนบจากอาจารย์:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
+              const Padding(
+                padding: EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'ไฟล์แนบจากอาจารย์',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
               ...task.attachments.map(
-                (file) => Card(
+                (file) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
                   child: ListTile(
-                    leading: const Icon(Icons.insert_drive_file, color: Colors.indigo),
-                    title: Text(file.filename),
-                    trailing: const Icon(Icons.open_in_new),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.insert_drive_file_rounded,
+                        color: Color(0xFF1E3A8A),
+                      ),
+                    ),
+                    title: Text(
+                      file.filename,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                    trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                     onTap: () => _openAttachment(context, file.url),
                   ),
                 ),
               ),
             ],
+            const SizedBox(height: 24),
           ],
         ),
       ),
